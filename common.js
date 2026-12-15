@@ -116,6 +116,13 @@ export const hideLoading = () => {
 };
 
 // --- ユーティリティ ---
+// --- 問題文の「〇〇」（主役の名前）の置き換え ---
+// マスター問題には「〇〇の「人生で一番古い記憶」は？」のように、主役の名前が入る場所がある。
+// 保存されている問題文は変えず、画面に出すときだけ置き換える。
+export const STAR_PLACEHOLDER = "〇〇";
+export const fillStarName = (text, name) =>
+    String(text ?? "").split(STAR_PLACEHOLDER).join(name || STAR_PLACEHOLDER);
+
 // --- ジャンル9（その場検証！）の扱い ---
 // 「当日聞くので、事前の回答は不要」な問題。projects.question_genres[index] に
 // 問題と同じ順でジャンル番号を保存している（古いプロジェクトには無いので、その場合は通常の問題として扱う）。

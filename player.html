@@ -136,7 +136,7 @@
     <footer id="footer-container" class="mt-auto hidden"></footer>
 
     <script type="module">
-        import { db, initCommonUI, showLoading, hideLoading, resolveCorrectAnswer } from './common.js';
+        import { db, initCommonUI, showLoading, hideLoading, resolveCorrectAnswer, fillStarName } from './common.js';
         import { doc, getDoc, setDoc, updateDoc, collection, onSnapshot, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         // URLからプロジェクトIDを取得
@@ -378,7 +378,7 @@
                 if (hasSubmittedCurrentQuestion) {
                     switchPhasePanel('phase-submitted');
                 } else {
-                    document.getElementById('answer-q-text').textContent = playQuestions[currentQuestionIndex] || "";
+                    document.getElementById('answer-q-text').textContent = fillStarName(playQuestions[currentQuestionIndex] || "", targetName);
                     switchPhasePanel('phase-answer');
                     // スマホでキーボードを開きやすくするため少し遅れてフォーカスを試みる
                     setTimeout(() => document.getElementById('input-answer').focus(), 300);
@@ -388,7 +388,7 @@
                 switchPhasePanel('phase-scoring');
                 
                 const qText = playQuestions[currentQuestionIndex] || "";
-                document.getElementById('scoring-q-text').textContent = qText;
+                document.getElementById('scoring-q-text').textContent = fillStarName(qText, targetName);
 
                 // 正解の取得
                 const origIdx = allProjectQuestions.indexOf(qText);

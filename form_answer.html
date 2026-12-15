@@ -86,7 +86,7 @@
     <footer id="footer-container" class="mt-auto"></footer>
 
     <script type="module">
-        import { db, initCommonUI, showLoading, hideLoading, isLiveQuestion } from './common.js';
+        import { db, initCommonUI, showLoading, hideLoading, isLiveQuestion, fillStarName } from './common.js';
         import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         let projectQuestions = [];
@@ -170,7 +170,7 @@
                         <div class="w-8 h-8 rounded-full bg-gray-800 text-white flex items-center justify-center font-bold flex-shrink-0 text-sm">
                             Q${index + 1}
                         </div>
-                        <h3 class="text-lg font-bold text-gray-800 pt-1">${qText}</h3>
+                        <h3 class="text-lg font-bold text-gray-800 pt-1">${isFirst ? qText : fillStarName(qText, "あなた")}</h3>
                     </div>
                     ${noteHtml}
                     <textarea id="answer-${index}" rows="${isFirst ? 1 : 2}" 
