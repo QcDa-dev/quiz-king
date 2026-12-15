@@ -197,7 +197,7 @@
     </div>
 
     <script type="module">
-        import { db, showLoading, hideLoading } from './common.js';
+        import { db, showLoading, hideLoading, resolveCorrectAnswer } from './common.js';
         import { doc, updateDoc, collection, onSnapshot, increment, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const urlParams = new URLSearchParams(window.location.search);
@@ -212,6 +212,7 @@
         let currentQuestionIndex = 0;
         let playQuestions = [];
         let allProjectQuestions = [];
+        let allQuestionGenres = [];
         let targetAnswers = {};
         let targetName = "";
         let gameSettings = {};
@@ -230,6 +231,7 @@
             // 基本情報の更新
             playQuestions = state.play_questions || [];
             allProjectQuestions = data.questions || [];
+            allQuestionGenres = data.question_genres || [];
             targetAnswers = data.target_answers || {};
             targetName = state.selected_target || "〇〇";
             gameSettings = state.game_settings || { point_base: 10, point_step: 1, max_questions: 5 };
@@ -317,13 +319,12 @@
                 }
                 
                 // 正解の特定
-                let correctAnswer = "🎙 本人に聞いてみましょう！";
                 const originalIndex = allProjectQuestions.indexOf(qText);
-                
-                if (originalIndex !== -1 && targetAnswers[targetName] && targetAnswers[targetName][originalIndex] !== undefined) {
-                    correctAnswer = targetAnswers[targetName][originalIndex];
-                    if (correctAnswer.trim() === "") correctAnswer = "（未回答）";
-                }
+                const correctAnswer = resolveCorrectAnswer({
+                    answers: targetAnswers[targetName],
+                    index: originalIndex,
+                    questionGenres: allQuestionGenres
+                });
                 
                 document.getElementById('score-correct-answer').textContent = correctAnswer;
                 updateScoringGrid();

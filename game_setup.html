@@ -160,7 +160,7 @@
     </div>
 
     <script type="module">
-        import { db, initCommonUI, showLoading, hideLoading, copyToClipboard } from './common.js';
+        import { db, initCommonUI, showLoading, hideLoading, copyToClipboard, isLiveQuestion } from './common.js';
         import { doc, getDoc, updateDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         let projectId = "";
@@ -261,10 +261,7 @@
                 let count = 0;
                 for (let i = 1; i < questions.length; i++) {
                     const isAnswered = answers[i] && answers[i].trim() !== "";
-                    // Firestoreの型が文字列か数値かに対応するため緩い等価演算子または両方チェック
-                    const isGenre9 = questions[i] && (questions[i].genre == 9 || questions[i].genre == "9");
-                    
-                    if (isAnswered || isGenre9) {
+                    if (isAnswered || isLiveQuestion(projectData.question_genres, i)) {
                         count++;
                     }
                 }
@@ -370,9 +367,7 @@
                     const answers = projectData.target_answers[targetName];
                     for (let i = 1; i < allQuestions.length; i++) {
                         const isAnswered = answers[i] && answers[i].trim() !== "";
-                        const isGenre9 = allQuestions[i] && (allQuestions[i].genre == 9 || allQuestions[i].genre == "9");
-                        
-                        if (isAnswered || isGenre9) {
+                        if (isAnswered || isLiveQuestion(projectData.question_genres, i)) {
                             pool.push(allQuestions[i]);
                         }
                     }
