@@ -304,7 +304,8 @@
                             if (remainingNeeded === 0) break;
                             
                             if (pools[gId].length > 0) {
-                                finalQuestions.push(pools[gId].pop().question);
+                                const picked = pools[gId].pop();
+                                finalQuestions.push({ text: picked.question, genre: gId });
                                 remainingNeeded--;
                                 
                                 // まだ引ける問題が残っていれば次のラウンドの対象にする
@@ -317,21 +318,24 @@
                     }
 
                     // オリジナル設問を結合
-                    finalQuestions = finalQuestions.concat(originalInputs);
+                    // オリジナル設問のジャンル番号は 0（マスター問題ではない）
+                    finalQuestions = finalQuestions.concat(originalInputs.map(text => ({ text, genre: 0 })));
 
                     // シャッフル
                     finalQuestions.sort(() => 0.5 - Math.random());
 
-                    // 先頭に固定設問を追加
+                    // 先頭に固定設問を追加（ジャンル番号は問題と同じ順の配列で別に保存する）
                     const FINAL_QUESTION_LIST = [
                         "名前またはニックネーム（〇〇王の〇〇に入る名前）",
-                        ...finalQuestions
+                        ...finalQuestions.map(q => q.text)
                     ];
+                    const FINAL_QUESTION_GENRES = [0, ...finalQuestions.map(q => q.genre)];
 
                     // Firestoreのプロジェクトデータを更新
                     const projectRef = doc(db, "projects", projectId);
                     await updateDoc(projectRef, {
                         questions: FINAL_QUESTION_LIST,
+                        question_genres: FINAL_QUESTION_GENRES,
                         min_answers: minAnswers
                     });
 

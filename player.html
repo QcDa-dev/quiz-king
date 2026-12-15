@@ -136,7 +136,7 @@
     <footer id="footer-container" class="mt-auto hidden"></footer>
 
     <script type="module">
-        import { db, initCommonUI, showLoading, hideLoading } from './common.js';
+        import { db, initCommonUI, showLoading, hideLoading, resolveCorrectAnswer } from './common.js';
         import { doc, getDoc, setDoc, updateDoc, collection, onSnapshot, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         // URLからプロジェクトIDを取得
@@ -157,6 +157,7 @@
         let currentQuestionIndex = 0;
         let playQuestions = [];
         let allProjectQuestions = [];
+        let allQuestionGenres = [];
         let targetAnswers = {};
         let targetName = "";
         
@@ -279,6 +280,7 @@
 
                 playQuestions = state.play_questions || [];
                 allProjectQuestions = data.questions || [];
+                allQuestionGenres = data.question_genres || [];
                 targetAnswers = data.target_answers || {};
                 targetName = state.selected_target || "〇〇";
 
@@ -389,12 +391,12 @@
                 document.getElementById('scoring-q-text').textContent = qText;
 
                 // 正解の取得
-                let correctAnswer = "（本人に聞いてみましょう！）";
                 const origIdx = allProjectQuestions.indexOf(qText);
-                if (origIdx !== -1 && targetAnswers[targetName] && targetAnswers[targetName][origIdx] !== undefined) {
-                    correctAnswer = targetAnswers[targetName][origIdx];
-                    if (correctAnswer.trim() === "") correctAnswer = "（未回答）";
-                }
+                const correctAnswer = resolveCorrectAnswer({
+                    answers: targetAnswers[targetName],
+                    index: origIdx,
+                    questionGenres: allQuestionGenres
+                });
                 document.getElementById('scoring-correct-text').textContent = correctAnswer;
                 
                 renderScoringPlayers();

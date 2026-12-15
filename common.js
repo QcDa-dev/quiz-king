@@ -116,6 +116,27 @@ export const hideLoading = () => {
 };
 
 // --- ユーティリティ ---
+// --- ジャンル9（その場検証！）の扱い ---
+// 「当日聞くので、事前の回答は不要」な問題。projects.question_genres[index] に
+// 問題と同じ順でジャンル番号を保存している（古いプロジェクトには無いので、その場合は通常の問題として扱う）。
+export const LIVE_GENRE_ID = 9;
+export const LIVE_ANSWER_TEXT = "🎙 本人に聞いてみましょう！";
+
+export const isLiveQuestion = (questionGenres, index) =>
+    Array.isArray(questionGenres) && Number(questionGenres[index]) === LIVE_GENRE_ID;
+
+// 採点画面などに出す「正解」の文言を決める
+//   回答あり                    → その回答
+//   回答なし ＋ ジャンル9        → 🎙 本人に聞いてみましょう！
+//   回答なし ＋ 事前回答の記録なし（ぶっつけ本番など） → 🎙 本人に聞いてみましょう！
+//   回答なし（空欄で送信された） → （未回答）
+export const resolveCorrectAnswer = ({ answers, index, questionGenres }) => {
+    const raw = (answers && index >= 0) ? answers[index] : undefined;
+    if (typeof raw === "string" && raw.trim() !== "") return raw;
+    if (raw === undefined || isLiveQuestion(questionGenres, index)) return LIVE_ANSWER_TEXT;
+    return "（未回答）";
+};
+
 export const generateProjectCode = () => {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
     let result = '';
