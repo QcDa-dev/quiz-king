@@ -3,18 +3,46 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebas
 import { getFirestore, collection, doc, setDoc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 // --- Firebase Configuration ---
-// ※ご自身のFirebaseプロジェクトの設定に書き換えてください
-const firebaseConfig = {
-    apiKey: "AIzaSyDJ-EniGHciDWkbMRVxNIoFWkj_Y0GVHks",
-    authDomain: "qcda-quiz-king.firebaseapp.com",
-    projectId: "qcda-quiz-king",
-    storageBucket: "qcda-quiz-king.firebasestorage.app",
-    messagingSenderId: "16513147629",
-    appId: "1:16513147629:web:36cd05b90e98ede11f22e4"
+// 接続先は、開いているURLで自動的に切り替わる。
+//   本番(GitHub Pages: qcda-dev.github.io)       → 本番プロジェクト qcda-quiz-king
+//   それ以外(ローカルの Live Server など)          → 開発プロジェクト qcda-quiz-king-dev
+// ローカルで本番に接続することはできない(誤操作で本番データを壊さないため)。
+const FIREBASE_CONFIGS = {
+    prod: {
+        apiKey: "AIzaSyDJ-EniGHciDWkbMRVxNIoFWkj_Y0GVHks",
+        authDomain: "qcda-quiz-king.firebaseapp.com",
+        projectId: "qcda-quiz-king",
+        storageBucket: "qcda-quiz-king.firebasestorage.app",
+        messagingSenderId: "16513147629",
+        appId: "1:16513147629:web:36cd05b90e98ede11f22e4"
+    },
+    dev: {
+        apiKey: "AIzaSyAOdaR_64GnB-8i9a4Zh3dj0Zrh5r2w5do",
+        authDomain: "qcda-quiz-king-dev.firebaseapp.com",
+        projectId: "qcda-quiz-king-dev",
+        storageBucket: "qcda-quiz-king-dev.firebasestorage.app",
+        messagingSenderId: "570270872659",
+        appId: "1:570270872659:web:0b3d642b191fcdb9c142a6"
+    }
 };
 
-const app = initializeApp(firebaseConfig);
+const PROD_HOSTS = ["qcda-dev.github.io"];
+export const APP_ENV = PROD_HOSTS.includes(location.hostname) ? "prod" : "dev";
+
+const app = initializeApp(FIREBASE_CONFIGS[APP_ENV]);
 export const db = getFirestore(app);
+
+// 開発環境では、画面の左下に「開発環境」の目印を出す(本番と見分けるため)
+if (APP_ENV === "dev") {
+    const showDevBadge = () => {
+        const badge = document.createElement("div");
+        badge.textContent = "開発環境 (" + FIREBASE_CONFIGS.dev.projectId + ")";
+        badge.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:9999;padding:4px 10px;border-radius:9999px;background:#dc2626;color:#fff;font-size:12px;font-weight:bold;pointer-events:none;opacity:.9";
+        document.body.appendChild(badge);
+    };
+    if (document.body) showDevBadge();
+    else document.addEventListener("DOMContentLoaded", showDevBadge);
+}
 
 // --- 共通UI初期化関数 ---
 export const initCommonUI = (appName = "みんなで〇〇王！") => {
