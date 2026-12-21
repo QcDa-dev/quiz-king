@@ -116,6 +116,18 @@ export const hideLoading = () => {
 };
 
 // --- ユーティリティ ---
+// --- シャッフル（フィッシャー–イェーツ法） ---
+// 配列を偏りなくランダムに並べ替えた「新しい配列」を返す（元の配列は変えない）。
+// ※ array.sort(() => 0.5 - Math.random()) は偏りが出るため使わない。
+export const shuffle = (array, random = Math.random) => {
+    const a = [...array];
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+};
+
 // --- HTMLエスケープ ---
 // プレイヤー名・回答・ニックネームなど、利用者が入力した文字を innerHTML に入れるときは、必ずこれを通す。
 // （そのまま入れると、「<」を含む入力で表示が崩れたり、スクリプトを実行されたりする）

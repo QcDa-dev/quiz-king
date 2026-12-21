@@ -160,7 +160,7 @@
     </div>
 
     <script type="module">
-        import { db, initCommonUI, showLoading, hideLoading, copyToClipboard, isLiveQuestion, escapeHtml } from './common.js';
+        import { db, initCommonUI, showLoading, hideLoading, copyToClipboard, isLiveQuestion, escapeHtml, shuffle } from './common.js';
         import { doc, getDoc, updateDoc, collection, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         let projectId = "";
@@ -400,7 +400,7 @@
                 }
                 
                 // シャッフル
-                pool.sort(() => 0.5 - Math.random());
+                pool = shuffle(pool);
                 
                 // 抽出（プレイする問題文の配列）
                 const selectedQuestions = pool.slice(0, playCount);
