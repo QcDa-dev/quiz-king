@@ -146,7 +146,7 @@
     </div>
 
     <script type="module">
-        import { db, initCommonUI, showLoading, hideLoading, resolveCorrectAnswer } from './common.js';
+        import { db, initCommonUI, showLoading, hideLoading, resolveCorrectAnswer, fillStarName } from './common.js';
         import { doc, updateDoc, collection, onSnapshot, increment, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const urlParams = new URLSearchParams(window.location.search);
@@ -258,7 +258,7 @@
             else if (currentPhase === 'answer') {
                 statusText.textContent = `第${currentQuestionIndex + 1}問: 回答受付中`;
                 const qText = playQuestions[currentQuestionIndex] || "";
-                document.getElementById('answer-q-text').textContent = qText;
+                document.getElementById('answer-q-text').textContent = fillStarName(qText, targetName);
                 document.getElementById('scoring-fixed-btn-area').classList.add('hidden');
 
                 // 王の正解を取得して表示
@@ -338,7 +338,7 @@
             const container = document.getElementById('scoring-list');
             
             const qText = playQuestions[currentQuestionIndex] || "";
-            document.getElementById('scoring-q-text').textContent = qText;
+            document.getElementById('scoring-q-text').textContent = fillStarName(qText, targetName);
 
             const origIdx = allProjectQuestions.indexOf(qText);
             const correctAnswer = resolveCorrectAnswer({

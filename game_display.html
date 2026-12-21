@@ -197,7 +197,7 @@
     </div>
 
     <script type="module">
-        import { db, showLoading, hideLoading, resolveCorrectAnswer } from './common.js';
+        import { db, showLoading, hideLoading, resolveCorrectAnswer, fillStarName } from './common.js';
         import { doc, updateDoc, collection, onSnapshot, increment, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const urlParams = new URLSearchParams(window.location.search);
@@ -296,13 +296,13 @@
             }
             else if (state.phase === 'answer') {
                 document.getElementById('answer-q-num').textContent = currentQuestionIndex + 1;
-                document.getElementById('answer-q-text').textContent = playQuestions[currentQuestionIndex] || "";
+                document.getElementById('answer-q-text').textContent = fillStarName(playQuestions[currentQuestionIndex] || "", targetName);
                 updateAnswerCountUI();
             }
             else if (state.phase === 'scoring') {
                 const qText = playQuestions[currentQuestionIndex] || "";
                 document.getElementById('score-q-num').textContent = currentQuestionIndex + 1;
-                document.getElementById('score-q-text').textContent = qText;
+                document.getElementById('score-q-text').textContent = fillStarName(qText, targetName);
 
                 const midPoint = Math.floor(gameSettings.max_questions / 2);
 
