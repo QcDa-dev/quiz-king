@@ -69,7 +69,7 @@
     </div>
 
     <script type="module">
-        import { db, initCommonUI, showLoading, hideLoading } from './common.js';
+        import { db, initCommonUI, showLoading, hideLoading, escapeHtml } from './common.js';
         import { doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         let projectId = "";
@@ -159,11 +159,11 @@
                             <svg class="w-6 h-6 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
                         </div>
                         <div>
-                            <div class="font-bold text-gray-800 text-lg">${name} <span class="text-sm font-normal text-gray-500">さんの回答</span></div>
+                            <div class="font-bold text-gray-800 text-lg">${escapeHtml(name)} <span class="text-sm font-normal text-gray-500">さんの回答</span></div>
                             <div class="text-xs text-gray-500 mt-1">回答済み: ${answeredCount}問</div>
                         </div>
                     </div>
-                    <button class="btn-open-warning btn btn-secondary !w-full sm:!w-auto !py-2 !px-5 text-sm font-bold whitespace-nowrap" data-name="${name}">
+                    <button class="btn-open-warning btn btn-secondary !w-full sm:!w-auto !py-2 !px-5 text-sm font-bold whitespace-nowrap" data-name="${escapeHtml(name)}">
                         確認・修正する
                     </button>
                 `;

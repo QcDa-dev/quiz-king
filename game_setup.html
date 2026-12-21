@@ -160,7 +160,7 @@
     </div>
 
     <script type="module">
-        import { db, initCommonUI, showLoading, hideLoading, copyToClipboard, isLiveQuestion } from './common.js';
+        import { db, initCommonUI, showLoading, hideLoading, copyToClipboard, isLiveQuestion, escapeHtml } from './common.js';
         import { doc, getDoc, updateDoc, collection, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         let projectId = "";
@@ -228,7 +228,7 @@
                     hasTargetAnswers = true;
                     let selectHtml = `<select id="select-target" class="w-full p-3 border border-gray-300 rounded bg-white focus:ring-red-500 focus:border-red-500 font-bold text-gray-700">`;
                     targetNames.forEach(name => {
-                        selectHtml += `<option value="${name}">${name} さんの回答データを使用</option>`;
+                        selectHtml += `<option value="${escapeHtml(name)}">${escapeHtml(name)} さんの回答データを使用</option>`;
                     });
                     // 事前回答がある場合でもぶっつけ本番形式を選べるように追加
                     selectHtml += `<option value="__adlib__">事前回答を使わない（ぶっつけ本番形式）</option>`;

@@ -146,7 +146,7 @@
     </div>
 
     <script type="module">
-        import { db, initCommonUI, showLoading, hideLoading, resolveCorrectAnswer, fillStarName } from './common.js';
+        import { db, initCommonUI, showLoading, hideLoading, resolveCorrectAnswer, fillStarName, escapeHtml } from './common.js';
         import { doc, updateDoc, collection, onSnapshot, increment, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const urlParams = new URLSearchParams(window.location.search);
@@ -380,11 +380,11 @@
                     card.className = "answer-card flex flex-col h-full bg-white rounded-xl p-4 shadow-sm border-t-4 border-red-500";
                     card.innerHTML = `
                         <div class="flex justify-between items-center mb-3 border-b border-gray-100 pb-2">
-                            <div class="font-bold text-gray-700 text-lg truncate w-full player-name-text">${pName}</div>
+                            <div class="font-bold text-gray-700 text-lg truncate w-full player-name-text">${escapeHtml(pName)}</div>
                             <div class="text-xs font-bold text-gray-500 bg-gray-100 px-2 py-1 rounded player-total-score ml-2 whitespace-nowrap">累計: ${pScore}pt</div>
                         </div>
                         <div class="flex-grow flex items-center justify-center p-2 text-center mb-4">
-                            <span class="text-2xl ${ansClass} break-all player-answer-text">${pAnswer}</span>
+                            <span class="text-2xl ${ansClass} break-all player-answer-text">${escapeHtml(pAnswer)}</span>
                         </div>
                         
                         <div class="flex flex-col gap-2 bg-red-50 p-3 rounded-lg border border-red-100 w-full mt-auto">
@@ -396,7 +396,7 @@
                                 <span class="text-xs font-bold text-gray-600">今回の<br>得点</span>
                                 <div class="flex items-center gap-1">
                                     <button class="btn-minus bg-white border border-gray-300 text-gray-700 font-bold w-10 h-10 sm:w-12 sm:h-12 rounded shadow-sm hover:bg-gray-100 flex items-center justify-center text-xl sm:text-2xl">-</button>
-                                    <input type="text" class="score-input w-16 h-10 sm:w-20 sm:h-12 border border-gray-300 rounded text-center font-bold text-lg sm:text-xl focus:outline-none focus:border-red-500" data-id="${playerId}" value="${currentVal}">
+                                    <input type="text" class="score-input w-16 h-10 sm:w-20 sm:h-12 border border-gray-300 rounded text-center font-bold text-lg sm:text-xl focus:outline-none focus:border-red-500" data-id="${playerId}" value="${escapeHtml(currentVal)}">
                                     <button class="btn-plus bg-white border border-gray-300 text-gray-700 font-bold w-10 h-10 sm:w-12 sm:h-12 rounded shadow-sm hover:bg-gray-100 flex items-center justify-center text-xl sm:text-2xl">+</button>
                                 </div>
                             </div>
@@ -484,7 +484,7 @@
                 div.innerHTML = `
                     <div class="flex items-center gap-3">
                         <span class="font-bold text-gray-400 w-6 text-right">${idx + 1}位</span>
-                        <span class="font-bold text-gray-800">${p.name}</span>
+                        <span class="font-bold text-gray-800">${escapeHtml(p.name)}</span>
                     </div>
                     <span class="font-black text-red-500">${p.score} <span class="text-xs font-normal text-gray-500">pt</span></span>
                 `;
