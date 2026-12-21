@@ -161,12 +161,24 @@
 
     <script type="module">
         import { db, initCommonUI, showLoading, hideLoading, copyToClipboard, isLiveQuestion } from './common.js';
-        import { doc, getDoc, updateDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { doc, getDoc, updateDoc, collection, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         let projectId = "";
         let projectData = null;
         let availableQuestionsCount = 0;
         let hasTargetAnswers = false;
+
+        // ぶっつけ本番の問題の出どころ
+        //   フォームを作成済み → そのプロジェクトの問題（先頭の名前の問題を除く）
+        //   フォーム未作成     → マスター問題（全ジャンル）から出題する。マスターは読むだけで、書き換えない。
+        // マスターから出すときの最大問題数（仕様のプレイ設問数の上限）
+        const MAX_PLAY_QUESTIONS_FROM_MASTER = 20;
+        let masterQuestionTexts = [];
+
+        const hasProjectQuestions = () => (projectData.questions || []).length > 1;
+
+        const getAdlibPool = () =>
+            hasProjectQuestions() ? (projectData.questions || []).slice(1) : masterQuestionTexts;
 
         document.addEventListener('DOMContentLoaded', async () => {
             initCommonUI();
@@ -194,6 +206,18 @@
                 }
 
                 projectData = docSnap.data();
+
+                // フォーム未作成のプロジェクトは、ぶっつけ本番用にマスター問題を読み込む
+                if (!hasProjectQuestions()) {
+                    try {
+                        const masterSnap = await getDocs(collection(db, "master_questions"));
+                        masterQuestionTexts = masterSnap.docs
+                            .map(d => d.data().question)
+                            .filter(q => typeof q === "string" && q.trim() !== "");
+                    } catch (e) {
+                        console.error("マスター問題の取得に失敗:", e);
+                    }
+                }
                 
                 // 対象者（事前回答）の状況をチェック
                 const targetAnswers = projectData.target_answers || {};
@@ -220,7 +244,7 @@
                     targetArea.innerHTML = `
                         <div class="bg-yellow-50 p-3 rounded border border-yellow-200 text-yellow-800 text-sm flex items-start gap-2">
                             <svg class="w-5 h-5 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-                            <div>事前回答データがありません。<br>開始時に名前を入力する「ぶっつけ本番形式」になります。</div>
+                            <div>事前回答データがありません。<br>開始時に名前を入力する「ぶっつけ本番形式」になります。${hasProjectQuestions() ? '' : '<br>回答フォームを作っていないため、問題は全ジャンルのマスター問題から選ばれます。'}</div>
                         </div>
                     `;
                 }
@@ -253,8 +277,10 @@
             const questions = projectData.questions || [];
             
             if (targetName === "__adlib__" || !projectData.target_answers || !projectData.target_answers[targetName]) {
-                // ぶっつけ本番の場合は第1問（名前）を除外したすべてが対象
-                availableQuestionsCount = Math.max(0, questions.length - 1);
+                // ぶっつけ本番の場合は第1問（名前）を除外したすべてが対象（フォーム未作成ならマスター問題）
+                availableQuestionsCount = hasProjectQuestions()
+                    ? getAdlibPool().length
+                    : Math.min(getAdlibPool().length, MAX_PLAY_QUESTIONS_FROM_MASTER);
             } else {
                 // 事前回答がある場合は、未回答の問題を除外（ただし、ジャンル9は未回答でも含める）
                 const answers = projectData.target_answers[targetName];
@@ -360,8 +386,8 @@
                 let pool = [];
                 
                 if (targetName === "__adlib__" || !projectData.target_answers || !projectData.target_answers[targetName]) {
-                    // ぶっつけ本番：第1問（名前）を除外し、残りのすべての問題から抽出
-                    pool = allQuestions.slice(1);
+                    // ぶっつけ本番：第1問（名前）を除外し、残りのすべての問題から抽出（フォーム未作成ならマスター問題）
+                    pool = [...getAdlibPool()];
                 } else {
                     // 通常：未回答問題を除外して抽出（ただし、ジャンル9は未回答でも含める）
                     const answers = projectData.target_answers[targetName];
