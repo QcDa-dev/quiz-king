@@ -63,7 +63,7 @@ export const initCommonUI = (appName = "みんなで〇〇王！") => {
                 <a href="https://qcda-dev.github.io/HP/terms-of-service.html" target="_blank" class="menu-sub-link">利用規約</a>
                 <a href="https://qcda-dev.github.io/HP/community-guidelines.html" target="_blank" class="menu-sub-link">コミュニティガイドライン</a>
                 
-                <span class="menu-ver">ver 1.0.0</span>
+                <span class="menu-ver">ver 1.1.0</span>
             </div>
             <div id="menu-overlay"></div>
         `;
