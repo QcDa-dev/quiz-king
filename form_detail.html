@@ -61,7 +61,7 @@
     <footer id="footer-container" class="mt-12"></footer>
 
     <script type="module">
-        import { db, initCommonUI, showLoading, hideLoading } from './common.js';
+        import { db, initCommonUI, showLoading, hideLoading, escapeHtml } from './common.js';
         import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         let projectId = "";
@@ -143,13 +143,13 @@
                         </div>
                         <div class="flex-1">
                             ${badgeHtml}
-                            <h3 class="text-sm sm:text-base font-bold text-gray-800">${qText}</h3>
+                            <h3 class="text-sm sm:text-base font-bold text-gray-800">${escapeHtml(qText)}</h3>
                         </div>
                     </div>
                     <div class="pl-10">
                         <textarea id="edit-answer-${index}" rows="${isFirst ? 1 : 2}" 
                             class="w-full p-3 border ${userAnswer ? 'border-gray-300' : 'border-red-300 bg-red-50'} rounded-lg focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 transition-colors resize-y text-gray-700" 
-                            placeholder="回答を入力（修正）...">${userAnswer}</textarea>
+                            placeholder="回答を入力（修正）...">${escapeHtml(userAnswer)}</textarea>
                     </div>
                 `;
 

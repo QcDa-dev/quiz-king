@@ -136,7 +136,7 @@
     <footer id="footer-container" class="mt-auto hidden"></footer>
 
     <script type="module">
-        import { db, initCommonUI, showLoading, hideLoading, resolveCorrectAnswer, fillStarName } from './common.js';
+        import { db, initCommonUI, showLoading, hideLoading, resolveCorrectAnswer, fillStarName, escapeHtml } from './common.js';
         import { doc, getDoc, setDoc, updateDoc, collection, onSnapshot, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         // URLからプロジェクトIDを取得
@@ -444,10 +444,10 @@
                 
                 div.innerHTML = `
                     <div class="flex justify-between items-center mb-1">
-                        <div class="text-xs font-bold ${isMe ? 'text-red-600' : 'text-gray-600'}">${pName} ${isMe ? '(あなた)' : ''}</div>
+                        <div class="text-xs font-bold ${isMe ? 'text-red-600' : 'text-gray-600'}">${escapeHtml(pName)} ${isMe ? '(あなた)' : ''}</div>
                         <div class="text-xs font-bold text-gray-500">${pScore}pt</div>
                     </div>
-                    <div class="text-sm ${ansClass} break-all bg-white p-2 rounded border border-gray-100">${pAnswer}</div>
+                    <div class="text-sm ${ansClass} break-all bg-white p-2 rounded border border-gray-100">${escapeHtml(pAnswer)}</div>
                 `;
                 container.appendChild(div);
             });
@@ -486,7 +486,7 @@
                 div.innerHTML = `
                     <div class="flex items-center gap-3">
                         ${icon}
-                        <span class="font-bold ${isMe ? 'text-red-600' : 'text-gray-800'}">${p.name}</span>
+                        <span class="font-bold ${isMe ? 'text-red-600' : 'text-gray-800'}">${escapeHtml(p.name)}</span>
                     </div>
                     <span class="font-black ${isMe ? 'text-red-500' : 'text-gray-600'}">${p.score}<span class="text-xs font-normal ml-1">pt</span></span>
                 `;
