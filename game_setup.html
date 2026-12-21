@@ -413,6 +413,7 @@
                 await updateDoc(projectRef, {
                     "game_state.phase": "title",
                     "game_state.current_question_index": 0,
+                    "game_state.end_reason": null, // 前回の終了・中断の記録を消す
                     "game_state.selected_target": targetName,
                     "game_state.game_settings": {
                         point_base: basePoint,

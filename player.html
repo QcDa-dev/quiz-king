@@ -171,6 +171,7 @@
 
         // リスナーの解除関数保持用
         let unsubscribeProject = null;
+        let gameEndReason = "finished"; // "finished"(最後まで終了) / "aborted"(途中で中断)
         let unsubscribePlayers = null;
         let unsubscribeAnswers = null;
 
@@ -280,6 +281,7 @@
                 const state = data.game_state;
                 if (!state) return;
 
+                gameEndReason = state.end_reason || "finished";
                 playQuestions = state.play_questions || [];
                 allProjectQuestions = data.questions || [];
                 allQuestionGenres = data.question_genres || [];
@@ -306,7 +308,7 @@
             // 2. プレイヤー全員の情報（スコアやリセット検知）の監視
             unsubscribePlayers = onSnapshot(collection(db, "projects", projectId, "players"), (snap) => {
                 playersData = {};
-                let meFound = false;
+                let meFound = false; console.log("PL-LISTENER", snap.size, myPlayerId);
 
                 snap.forEach(docSnap => {
                     playersData[docSnap.id] = docSnap.data();
@@ -321,7 +323,9 @@
 
                 // もし自分がコレクションから消えていたら（管理者がゲームリセットした）
                 if (!meFound && myPlayerId) {
-                    forceReset("ゲームが終了し、データがリセットされました。\nご参加ありがとうございました！");
+                    forceReset(gameEndReason === "aborted"
+                        ? "ゲームが中断されました。\n最初の画面に戻ります。"
+                        : "ゲームが終了し、データがリセットされました。\nご参加ありがとうございました！");
                     return;
                 }
 
