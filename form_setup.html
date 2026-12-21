@@ -137,7 +137,7 @@
     </div>
 
     <script type="module">
-        import { db, initCommonUI, showLoading, hideLoading, copyToClipboard } from './common.js';
+        import { db, initCommonUI, showLoading, hideLoading, copyToClipboard, shuffle } from './common.js';
         import { doc, getDoc, updateDoc, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const GENRES = [
@@ -346,9 +346,9 @@
                     
                     checkedGenres.forEach(gId => {
                         // 対象ジャンルの問題をシャッフルしてプールに入れる
-                        pools[gId] = masterQuestions
-                            .filter(q => parseInt(q.genre, 10) === gId)
-                            .sort(() => 0.5 - Math.random());
+                        pools[gId] = shuffle(
+                            masterQuestions.filter(q => parseInt(q.genre, 10) === gId)
+                        );
                     });
 
                     let remainingNeeded = neededFromDB;
@@ -357,7 +357,7 @@
                     // ラウンドロビンで1問ずつ引いていく
                     while(remainingNeeded > 0 && availableGenres.length > 0) {
                         // 偏りをなくすためにジャンルの順番もシャッフル
-                        availableGenres.sort(() => 0.5 - Math.random());
+                        availableGenres = shuffle(availableGenres);
                         let nextAvailableGenres = [];
 
                         for (let gId of availableGenres) {
@@ -382,7 +382,7 @@
                     finalQuestions = finalQuestions.concat(originalInputs.map(text => ({ text, genre: 0 })));
 
                     // シャッフル
-                    finalQuestions.sort(() => 0.5 - Math.random());
+                    finalQuestions = shuffle(finalQuestions);
 
                     // 先頭に固定設問を追加（ジャンル番号は問題と同じ順の配列で別に保存する）
                     const FINAL_QUESTION_LIST = [
