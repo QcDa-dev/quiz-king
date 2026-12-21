@@ -1,6 +1,6 @@
 // common.js
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-import { getFirestore, collection, doc, setDoc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { getFirestore, collection, doc, setDoc, getDoc, getDocs, deleteDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 // --- Firebase Configuration ---
 // 接続先は、開いているURLで自動的に切り替わる。
@@ -116,6 +116,23 @@ export const hideLoading = () => {
 };
 
 // --- ユーティリティ ---
+// --- ゲームのリセット（終了・中断で共通） ---
+// 参加者・回答データを削除し、ゲームを「待機中」に戻す。問題データは残す。
+// reason: "finished"(最後まで終了) / "aborted"(途中で中断)。参加者の画面のメッセージに使う。
+// 先に game_state を更新してから参加者を削除する(参加者の画面が、削除に気づく前に理由を読めるように)。
+export const resetGame = async (projectId, reason = "finished") => {
+    await updateDoc(doc(db, "projects", projectId), {
+        "game_state.phase": "waiting",
+        "game_state.current_question_index": 0,
+        "game_state.end_reason": reason
+    });
+    const [pSnap, aSnap] = await Promise.all([
+        getDocs(collection(db, "projects", projectId, "players")),
+        getDocs(collection(db, "projects", projectId, "current_answers"))
+    ]);
+    await Promise.all([...pSnap.docs, ...aSnap.docs].map(d => deleteDoc(d.ref)));
+};
+
 // --- シャッフル（フィッシャー–イェーツ法） ---
 // 配列を偏りなくランダムに並べ替えた「新しい配列」を返す（元の配列は変えない）。
 // ※ array.sort(() => 0.5 - Math.random()) は偏りが出るため使わない。

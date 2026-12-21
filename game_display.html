@@ -176,7 +176,9 @@
     </div>
 
     <!-- リモコン・操作パネル (game_display.html用) -->
-    <div class="fixed bottom-0 left-0 w-full bg-white border-t border-gray-200 p-3 z-50 flex justify-center items-center gap-4 shadow-[0_-4px_15px_rgba(0,0,0,0.1)]">
+    <div class="fixed bottom-0 left-0 w-full bg-white border-t border-gray-200 p-3 z-50 flex flex-col sm:flex-row justify-center items-center gap-2 sm:gap-4 shadow-[0_-4px_15px_rgba(0,0,0,0.1)]">
+        <!-- ゲーム中断（開始〜中間発表の間だけ表示。最終結果では「終了」ボタンを使う） -->
+        <button id="btn-abort-game" class="hidden sm:absolute sm:right-3 text-xs sm:text-sm font-bold text-red-600 border border-red-300 rounded px-3 py-1 sm:py-2 hover:bg-red-50">ゲームを中断</button>
         <div id="display-controls-waiting" class="hidden text-gray-500 font-bold">待機中</div>
         <div id="display-controls-title" class="hidden">
             <button id="btn-next-rules" class="btn btn-primary px-8 py-3 text-lg font-bold w-auto">ルール説明へ進む</button>
@@ -199,8 +201,8 @@
     </div>
 
     <script type="module">
-        import { db, showLoading, hideLoading, resolveCorrectAnswer, fillStarName, escapeHtml } from './common.js';
-        import { doc, updateDoc, collection, onSnapshot, increment, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { db, showLoading, hideLoading, resolveCorrectAnswer, fillStarName, escapeHtml, resetGame } from './common.js';
+        import { doc, updateDoc, collection, onSnapshot, increment } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const urlParams = new URLSearchParams(window.location.search);
         const projectId = urlParams.get('id');
@@ -282,6 +284,9 @@
             document.querySelectorAll('[id^="display-controls-"]').forEach(el => el.classList.add('hidden'));
             const controls = document.getElementById(`display-controls-${phaseId}`);
             if(controls) controls.classList.remove('hidden');
+
+            // 中断ボタンは、ゲーム進行中(待機・最終結果以外)だけ表示
+            document.getElementById('btn-abort-game').classList.toggle('hidden', ['waiting', 'result'].includes(phaseId));
         }
 
         function updatePhaseUI(state) {
@@ -633,7 +638,7 @@
             advancePhase('answer', currentQuestionIndex + 1);
         });
 
-        // ゲーム初期化処理
+        // ゲーム初期化処理（最後まで終了したとき）
         document.getElementById('btn-finish-game').addEventListener('click', async () => {
             if (!confirm("ゲームを終了し、すべての参加者のスコアと回答データを削除しますか？\n（※問題データは残ります）")) {
                 return;
@@ -641,32 +646,33 @@
 
             showLoading("データをリセットしています...");
             try {
-                // 1. プレイヤー削除
-                const playersRef = collection(db, "projects", projectId, "players");
-                const pSnap = await getDocs(playersRef);
-                const pPromises = pSnap.docs.map(d => deleteDoc(d.ref));
-                
-                // 2. 回答削除
-                const ansRef = collection(db, "projects", projectId, "current_answers");
-                const aSnap = await getDocs(ansRef);
-                const aPromises = aSnap.docs.map(d => deleteDoc(d.ref));
-
-                await Promise.all([...pPromises, ...aPromises]);
-
-                // 3. ステート初期化
-                await updateDoc(doc(db, "projects", projectId), {
-                    "game_state.phase": "waiting",
-                    "game_state.current_question_index": 0
-                });
-
+                await resetGame(projectId, "finished");
                 hideLoading();
                 alert("リセットが完了しました。");
                 // セットアップ画面に戻る
                 window.location.href = `game_setup.html?id=${projectId}`;
-
             } catch (e) {
                 console.error(e);
                 alert("リセットに失敗しました。");
+                hideLoading();
+            }
+        });
+
+        // ゲーム中断（途中でやめたいとき）
+        document.getElementById('btn-abort-game').addEventListener('click', async () => {
+            if (!confirm("ゲームを中断しますか？\n\n・ここまでの得点と回答は、すべて削除されます\n・参加者の画面は最初に戻ります\n・問題データは残ります（設定画面から、もう一度始められます）")) {
+                return;
+            }
+
+            showLoading("ゲームを中断しています...");
+            try {
+                await resetGame(projectId, "aborted");
+                hideLoading();
+                alert("ゲームを中断しました。設定画面に戻ります。");
+                window.location.href = `game_setup.html?id=${projectId}`;
+            } catch (e) {
+                console.error(e);
+                alert("中断に失敗しました。通信状況を確認して、もう一度お試しください。");
                 hideLoading();
             }
         });

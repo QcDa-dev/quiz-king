@@ -21,6 +21,7 @@
 
     <!-- 画面上部固定：現在のステータス表示 -->
     <div id="status-bar" class="sticky top-[60px] z-40 bg-gray-800 text-white p-3 text-center shadow-md hidden">
+        <button id="btn-abort-game" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-red-300 border border-red-300 rounded px-2 py-1 hover:bg-gray-700">中断</button>
         <span class="text-xs text-gray-400 block mb-1">現在のゲーム画面</span>
         <div id="status-text" class="font-bold text-lg tracking-wide text-yellow-400">読み込み中...</div>
     </div>
@@ -148,7 +149,7 @@
     </div>
 
     <script type="module">
-        import { db, initCommonUI, showLoading, hideLoading, resolveCorrectAnswer, fillStarName, escapeHtml } from './common.js';
+        import { db, initCommonUI, showLoading, hideLoading, resolveCorrectAnswer, fillStarName, escapeHtml, resetGame } from './common.js';
         import { doc, updateDoc, collection, onSnapshot, increment, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const urlParams = new URLSearchParams(window.location.search);
@@ -245,6 +246,8 @@
             } else {
                 document.getElementById('status-bar').classList.remove('hidden');
             }
+            // 中断ボタンは、ゲーム進行中(待機・最終結果以外)だけ表示
+            document.getElementById('btn-abort-game').classList.toggle('hidden', ['waiting', 'result'].includes(currentPhase));
 
             if (currentPhase === 'title') {
                 statusText.textContent = "タイトル画面";
@@ -512,6 +515,23 @@
         }
 
         // 各ボタンのアクション
+        // ゲーム中断（途中でやめたいとき）
+        document.getElementById('btn-abort-game').addEventListener('click', async () => {
+            if (!confirm("ゲームを中断しますか？\n\n・ここまでの得点と回答は、すべて削除されます\n・参加者の画面は最初に戻ります\n・問題データは残ります（設定画面から、もう一度始められます）")) {
+                return;
+            }
+            showLoading("ゲームを中断しています...");
+            try {
+                await resetGame(projectId, "aborted");
+                hideLoading();
+                alert("ゲームを中断しました。");
+            } catch (e) {
+                console.error(e);
+                alert("中断に失敗しました。通信状況を確認して、もう一度お試しください。");
+                hideLoading();
+            }
+        });
+
         document.getElementById('btn-next-rules').addEventListener('click', () => advancePhase('rules'));
         
         document.getElementById('btn-next-answer').addEventListener('click', () => advancePhase('answer', 0));
