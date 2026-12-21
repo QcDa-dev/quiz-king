@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ゲーム進行設定 - みんなで〇〇王！</title>
+    <!-- 検索結果に出さないページ（プロジェクト固有・操作用の画面） -->
+    <meta name="robots" content="noindex, nofollow">
     <!-- ▼▼ ここから追加 ▼▼ -->
     <link rel="icon" href="favicon.ico" sizes="any">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -160,13 +162,25 @@
     </div>
 
     <script type="module">
-        import { db, initCommonUI, showLoading, hideLoading, copyToClipboard } from './common.js';
-        import { doc, getDoc, updateDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { db, initCommonUI, showLoading, hideLoading, copyToClipboard, isLiveQuestion, escapeHtml, shuffle } from './common.js';
+        import { doc, getDoc, updateDoc, collection, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         let projectId = "";
         let projectData = null;
         let availableQuestionsCount = 0;
         let hasTargetAnswers = false;
+
+        // ぶっつけ本番の問題の出どころ
+        //   フォームを作成済み → そのプロジェクトの問題（先頭の名前の問題を除く）
+        //   フォーム未作成     → マスター問題（全ジャンル）から出題する。マスターは読むだけで、書き換えない。
+        // マスターから出すときの最大問題数（仕様のプレイ設問数の上限）
+        const MAX_PLAY_QUESTIONS_FROM_MASTER = 20;
+        let masterQuestionTexts = [];
+
+        const hasProjectQuestions = () => (projectData.questions || []).length > 1;
+
+        const getAdlibPool = () =>
+            hasProjectQuestions() ? (projectData.questions || []).slice(1) : masterQuestionTexts;
 
         document.addEventListener('DOMContentLoaded', async () => {
             initCommonUI();
@@ -194,6 +208,18 @@
                 }
 
                 projectData = docSnap.data();
+
+                // フォーム未作成のプロジェクトは、ぶっつけ本番用にマスター問題を読み込む
+                if (!hasProjectQuestions()) {
+                    try {
+                        const masterSnap = await getDocs(collection(db, "master_questions"));
+                        masterQuestionTexts = masterSnap.docs
+                            .map(d => d.data().question)
+                            .filter(q => typeof q === "string" && q.trim() !== "");
+                    } catch (e) {
+                        console.error("マスター問題の取得に失敗:", e);
+                    }
+                }
                 
                 // 対象者（事前回答）の状況をチェック
                 const targetAnswers = projectData.target_answers || {};
@@ -204,7 +230,7 @@
                     hasTargetAnswers = true;
                     let selectHtml = `<select id="select-target" class="w-full p-3 border border-gray-300 rounded bg-white focus:ring-red-500 focus:border-red-500 font-bold text-gray-700">`;
                     targetNames.forEach(name => {
-                        selectHtml += `<option value="${name}">${name} さんの回答データを使用</option>`;
+                        selectHtml += `<option value="${escapeHtml(name)}">${escapeHtml(name)} さんの回答データを使用</option>`;
                     });
                     // 事前回答がある場合でもぶっつけ本番形式を選べるように追加
                     selectHtml += `<option value="__adlib__">事前回答を使わない（ぶっつけ本番形式）</option>`;
@@ -220,7 +246,7 @@
                     targetArea.innerHTML = `
                         <div class="bg-yellow-50 p-3 rounded border border-yellow-200 text-yellow-800 text-sm flex items-start gap-2">
                             <svg class="w-5 h-5 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-                            <div>事前回答データがありません。<br>開始時に名前を入力する「ぶっつけ本番形式」になります。</div>
+                            <div>事前回答データがありません。<br>開始時に名前を入力する「ぶっつけ本番形式」になります。${hasProjectQuestions() ? '' : '<br>回答フォームを作っていないため、問題は全ジャンルのマスター問題から選ばれます。'}</div>
                         </div>
                     `;
                 }
@@ -253,18 +279,17 @@
             const questions = projectData.questions || [];
             
             if (targetName === "__adlib__" || !projectData.target_answers || !projectData.target_answers[targetName]) {
-                // ぶっつけ本番の場合は第1問（名前）を除外したすべてが対象
-                availableQuestionsCount = Math.max(0, questions.length - 1);
+                // ぶっつけ本番の場合は第1問（名前）を除外したすべてが対象（フォーム未作成ならマスター問題）
+                availableQuestionsCount = hasProjectQuestions()
+                    ? getAdlibPool().length
+                    : Math.min(getAdlibPool().length, MAX_PLAY_QUESTIONS_FROM_MASTER);
             } else {
                 // 事前回答がある場合は、未回答の問題を除外（ただし、ジャンル9は未回答でも含める）
                 const answers = projectData.target_answers[targetName];
                 let count = 0;
                 for (let i = 1; i < questions.length; i++) {
                     const isAnswered = answers[i] && answers[i].trim() !== "";
-                    // Firestoreの型が文字列か数値かに対応するため緩い等価演算子または両方チェック
-                    const isGenre9 = questions[i] && (questions[i].genre == 9 || questions[i].genre == "9");
-                    
-                    if (isAnswered || isGenre9) {
+                    if (isAnswered || isLiveQuestion(projectData.question_genres, i)) {
                         count++;
                     }
                 }
@@ -363,23 +388,21 @@
                 let pool = [];
                 
                 if (targetName === "__adlib__" || !projectData.target_answers || !projectData.target_answers[targetName]) {
-                    // ぶっつけ本番：第1問（名前）を除外し、残りのすべての問題から抽出
-                    pool = allQuestions.slice(1);
+                    // ぶっつけ本番：第1問（名前）を除外し、残りのすべての問題から抽出（フォーム未作成ならマスター問題）
+                    pool = [...getAdlibPool()];
                 } else {
                     // 通常：未回答問題を除外して抽出（ただし、ジャンル9は未回答でも含める）
                     const answers = projectData.target_answers[targetName];
                     for (let i = 1; i < allQuestions.length; i++) {
                         const isAnswered = answers[i] && answers[i].trim() !== "";
-                        const isGenre9 = allQuestions[i] && (allQuestions[i].genre == 9 || allQuestions[i].genre == "9");
-                        
-                        if (isAnswered || isGenre9) {
+                        if (isAnswered || isLiveQuestion(projectData.question_genres, i)) {
                             pool.push(allQuestions[i]);
                         }
                     }
                 }
                 
                 // シャッフル
-                pool.sort(() => 0.5 - Math.random());
+                pool = shuffle(pool);
                 
                 // 抽出（プレイする問題文の配列）
                 const selectedQuestions = pool.slice(0, playCount);
@@ -390,6 +413,7 @@
                 await updateDoc(projectRef, {
                     "game_state.phase": "title",
                     "game_state.current_question_index": 0,
+                    "game_state.end_reason": null, // 前回の終了・中断の記録を消す
                     "game_state.selected_target": targetName,
                     "game_state.game_settings": {
                         point_base: basePoint,

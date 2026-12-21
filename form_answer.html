@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>事前回答フォーム - みんなで〇〇王！</title>
+    <!-- 検索結果に出さないページ（プロジェクト固有・操作用の画面） -->
+    <meta name="robots" content="noindex, nofollow">
     <!-- ▼▼ ここから追加 ▼▼ -->
     <link rel="icon" href="favicon.ico" sizes="any">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -86,10 +88,11 @@
     <footer id="footer-container" class="mt-auto"></footer>
 
     <script type="module">
-        import { db, initCommonUI, showLoading, hideLoading } from './common.js';
+        import { db, initCommonUI, showLoading, hideLoading, isLiveQuestion, fillStarName, escapeHtml } from './common.js';
         import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         let projectQuestions = [];
+        let projectGenres = [];
         let minAnswersRequired = 1;
         let projectId = "";
 
@@ -117,6 +120,7 @@
 
                 const projectData = docSnap.data();
                 projectQuestions = projectData.questions || [];
+                projectGenres = projectData.question_genres || [];
                 minAnswersRequired = projectData.min_answers || 10;
 
                 if (projectQuestions.length === 0) {
@@ -159,8 +163,8 @@
                 let noteHtml = '';
                 if (isFirst) {
                     noteHtml = `<p class="text-xs font-bold text-red-500 mb-3">※ここで入力した名前が「〇〇王」の〇〇の部分になります！(必須)</p>`;
-                } else if (qText.includes('※実際') || qText.includes('アクション')) {
-                    noteHtml = `<p class="text-xs text-orange-500 mb-3 bg-orange-50 p-2 rounded">※この問題は当日実際に行う可能性があるため、今の時点では回答を飛ばしても構いません。</p>`;
+                } else if (isLiveQuestion(projectGenres, index)) {
+                    noteHtml = `<p class="text-xs text-orange-500 mb-3 bg-orange-50 p-2 rounded">※この問題は当日その場で聞くので、今の時点では回答を飛ばしても構いません。</p>`;
                 }
 
                 card.innerHTML = `
@@ -168,7 +172,7 @@
                         <div class="w-8 h-8 rounded-full bg-gray-800 text-white flex items-center justify-center font-bold flex-shrink-0 text-sm">
                             Q${index + 1}
                         </div>
-                        <h3 class="text-lg font-bold text-gray-800 pt-1">${qText}</h3>
+                        <h3 class="text-lg font-bold text-gray-800 pt-1">${escapeHtml(isFirst ? qText : fillStarName(qText, "あなた"))}</h3>
                     </div>
                     ${noteHtml}
                     <textarea id="answer-${index}" rows="${isFirst ? 1 : 2}" 

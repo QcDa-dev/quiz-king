@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>みんなで〇〇王！</title>
+    <title>みんなで〇〇王！ - 主役が喜ぶクイズ大会アプリ</title>
     <!-- ▼▼ ここから追加 ▼▼ -->
+    <link rel="canonical" href="https://qcda-dev.github.io/quiz-king/index.html">
     <meta name="description" content="「みんなで〇〇王！」は、主役に関するクイズを出題して理解度を競うパーティー向けWEBアプリです。結婚式の二次会、誕生日パーティー、歓迎会などに最適！">
     <meta name="keywords" content="みんなで〇〇王！, 〇〇王, クイズ, パーティーゲーム, レクリエーション, アプリ, QcDa Project">
 
@@ -13,15 +14,31 @@
     <meta property="og:url" content="https://qcda-dev.github.io/quiz-king/index.html">
     <meta property="og:title" content="みんなで〇〇王！ - 主役が喜ぶクイズ大会アプリ">
     <meta property="og:description" content="主役に関するクイズを出題して理解度を競うパーティー向けWEBアプリです。">
-    <meta property="og:image" content="https://qcda-dev.github.io/HP/og-image-quizking.png"> <!-- ※画像URLは適切なものに変更してください -->
+    <meta property="og:image" content="https://qcda-dev.github.io/quiz-king/og-image.png">
 
     <!-- Twitter -->
     <meta property="twitter:card" content="summary_large_image">
     <meta property="twitter:url" content="https://qcda-dev.github.io/quiz-king/index.html">
     <meta property="twitter:title" content="みんなで〇〇王！ - 主役が喜ぶクイズ大会アプリ">
     <meta property="twitter:description" content="主役に関するクイズを出題して理解度を競うパーティー向けWEBアプリです。">
-    <meta property="twitter:image" content="https://qcda-dev.github.io/HP/og-image-quizking.png">
+    <meta property="twitter:image" content="https://qcda-dev.github.io/quiz-king/og-image.png">
     <!-- ▲▲ ここまで追加 ▲▲ -->
+
+    <!-- 構造化データ（検索エンジン向けのアプリ情報） -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "みんなで〇〇王！",
+      "url": "https://qcda-dev.github.io/quiz-king/index.html",
+      "description": "主役に関するクイズを出題して理解度を競うパーティー向けWEBアプリです。結婚式の二次会や誕生日会、歓送迎会などで使えます。",
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "Web ブラウザ",
+      "inLanguage": "ja",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "JPY" },
+      "publisher": { "@type": "Organization", "name": "QcDa Project" }
+    }
+    </script>
 
     <!-- ▼▼ ここから追加 ▼▼ -->
     <link rel="icon" href="favicon.ico" sizes="any">
@@ -161,7 +178,7 @@
     </div>
 
     <script type="module">
-        import { db, initCommonUI, showLoading, hideLoading, generateProjectCode, copyToClipboard } from './common.js';
+        import { db, initCommonUI, showLoading, hideLoading, generateProjectCode, copyToClipboard, escapeHtml } from './common.js';
         import { doc, setDoc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         document.addEventListener('DOMContentLoaded', () => {
@@ -305,7 +322,7 @@
                 itemDiv.className = 'flex justify-between items-center p-4 bg-white rounded-xl border border-gray-200 hover:border-red-300 hover:shadow-md transition-all cursor-pointer mb-3';
                 itemDiv.innerHTML = `
                     <div class="truncate pr-4">
-                        <div class="font-bold text-gray-800 truncate text-lg">${item.name}</div>
+                        <div class="font-bold text-gray-800 truncate text-lg">${escapeHtml(item.name)}</div>
                         <div class="text-xs text-gray-500 mt-1">作成日: ${dateStr}</div>
                     </div>
                     <div class="w-10 h-10 bg-red-50 rounded-full flex items-center justify-center flex-shrink-0">

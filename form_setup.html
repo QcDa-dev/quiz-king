@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>事前回答フォーム発行 - みんなで〇〇王！</title>
+    <!-- 検索結果に出さないページ（プロジェクト固有・操作用の画面） -->
+    <meta name="robots" content="noindex, nofollow">
     <!-- ▼▼ ここから追加 ▼▼ -->
     <link rel="icon" href="favicon.ico" sizes="any">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -54,6 +56,7 @@
                         <div>
                             <label class="font-bold text-gray-800 block">トータルの設問数</label>
                             <span class="text-xs text-gray-500">※名前を聞く問題は含まれません。(10〜100問)</span>
+                            <span id="total-limit-hint" class="block text-xs text-red-500 mt-1"></span>
                         </div>
                         <div class="flex items-center">
                             <input type="number" id="input-total-questions" value="20" min="10" max="100" class="w-24 p-2 text-center border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:outline-none font-bold text-lg">
@@ -136,7 +139,7 @@
     </div>
 
     <script type="module">
-        import { db, initCommonUI, showLoading, hideLoading, copyToClipboard } from './common.js';
+        import { db, initCommonUI, showLoading, hideLoading, copyToClipboard, shuffle } from './common.js';
         import { doc, getDoc, updateDoc, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const GENRES = [
@@ -206,9 +209,67 @@
                 label.innerHTML = `
                     <input type="checkbox" name="genres" value="${genre.id}" checked class="w-5 h-5 text-red-600 bg-gray-100 border-gray-300 rounded focus:ring-red-500 focus:ring-2">
                     <span class="ml-3 text-sm font-medium text-gray-700">${genre.id}. ${genre.name}</span>
+                    <span class="genre-count ml-auto pl-2 text-xs text-gray-400 whitespace-nowrap" data-genre="${genre.id}"></span>
                 `;
                 genreContainer.appendChild(label);
             });
+
+            // --- 設問数の上限管理 ---
+            // 選んだジャンルの問題数＋オリジナル設問の数が、トータルの設問数の上限になる。
+            // 最低回答数は、トータルの設問数を超えないようにする。
+            const inputTotal = document.getElementById('input-total-questions');
+            const inputMin = document.getElementById('input-min-answers');
+            const hintEl = document.getElementById('total-limit-hint');
+            let masterCountByGenre = null; // 読み込めなかったときは null（上限なし＝従来どおり）
+
+            const countOriginals = () =>
+                Array.from(document.querySelectorAll('.original-q-input')).filter(i => i.value.trim() !== "").length;
+            const checkedGenreIds = () =>
+                Array.from(document.querySelectorAll('input[name="genres"]:checked')).map(cb => parseInt(cb.value, 10));
+
+            const clampInput = (input, lo, hi) => {
+                const n = parseInt(input.value, 10);
+                input.value = Number.isNaN(n) ? lo : Math.min(Math.max(n, lo), hi);
+            };
+
+            const updateLimits = () => {
+                const origCount = countOriginals();
+                let maxTotal = 100;
+                if (masterCountByGenre) {
+                    const fromGenres = checkedGenreIds().reduce((sum, g) => sum + (masterCountByGenre[g] || 0), 0);
+                    maxTotal = Math.min(100, fromGenres + origCount);
+                    hintEl.textContent = `選んだジャンルの問題 ${fromGenres} 問 ＋ オリジナル ${origCount} 問 → 最大 ${maxTotal} 問`;
+                }
+                maxTotal = Math.max(maxTotal, 1);
+                inputTotal.max = maxTotal;
+                inputTotal.min = Math.min(10, maxTotal);
+                clampInput(inputTotal, parseInt(inputTotal.min, 10), maxTotal);
+                // 最低回答数は、トータルの設問数以下
+                const total = parseInt(inputTotal.value, 10);
+                inputMin.max = total;
+                clampInput(inputMin, 1, total);
+            };
+
+            genreContainer.addEventListener('change', updateLimits);
+            inputTotal.addEventListener('change', updateLimits);
+            inputMin.addEventListener('change', updateLimits);
+            document.getElementById('original-questions-container').addEventListener('input', updateLimits);
+
+            // ジャンルごとの問題数を数える（マスターは読むだけ）
+            try {
+                const masterSnap = await getDocs(collection(db, "master_questions"));
+                masterCountByGenre = {};
+                masterSnap.forEach(d => {
+                    const g = parseInt(d.data().genre, 10);
+                    if (!Number.isNaN(g)) masterCountByGenre[g] = (masterCountByGenre[g] || 0) + 1;
+                });
+                document.querySelectorAll('.genre-count').forEach(el => {
+                    el.textContent = `${masterCountByGenre[parseInt(el.dataset.genre, 10)] || 0}問`;
+                });
+            } catch (e) {
+                console.error("マスター問題の数を取得できませんでした（上限なしで続行）:", e);
+            }
+            updateLimits();
 
             // オリジナル設問の追加機能
             const btnAddOriginal = document.getElementById('btn-add-original');
@@ -226,6 +287,7 @@
                 // 削除ボタンのイベント
                 div.querySelector('.btn-remove-original').addEventListener('click', () => {
                     div.remove();
+                    updateLimits();
                 });
             });
 
@@ -286,9 +348,9 @@
                     
                     checkedGenres.forEach(gId => {
                         // 対象ジャンルの問題をシャッフルしてプールに入れる
-                        pools[gId] = masterQuestions
-                            .filter(q => parseInt(q.genre, 10) === gId)
-                            .sort(() => 0.5 - Math.random());
+                        pools[gId] = shuffle(
+                            masterQuestions.filter(q => parseInt(q.genre, 10) === gId)
+                        );
                     });
 
                     let remainingNeeded = neededFromDB;
@@ -297,14 +359,15 @@
                     // ラウンドロビンで1問ずつ引いていく
                     while(remainingNeeded > 0 && availableGenres.length > 0) {
                         // 偏りをなくすためにジャンルの順番もシャッフル
-                        availableGenres.sort(() => 0.5 - Math.random());
+                        availableGenres = shuffle(availableGenres);
                         let nextAvailableGenres = [];
 
                         for (let gId of availableGenres) {
                             if (remainingNeeded === 0) break;
                             
                             if (pools[gId].length > 0) {
-                                finalQuestions.push(pools[gId].pop().question);
+                                const picked = pools[gId].pop();
+                                finalQuestions.push({ text: picked.question, genre: gId });
                                 remainingNeeded--;
                                 
                                 // まだ引ける問題が残っていれば次のラウンドの対象にする
@@ -317,22 +380,33 @@
                     }
 
                     // オリジナル設問を結合
-                    finalQuestions = finalQuestions.concat(originalInputs);
+                    // オリジナル設問のジャンル番号は 0（マスター問題ではない）
+                    finalQuestions = finalQuestions.concat(originalInputs.map(text => ({ text, genre: 0 })));
 
                     // シャッフル
-                    finalQuestions.sort(() => 0.5 - Math.random());
+                    finalQuestions = shuffle(finalQuestions);
 
-                    // 先頭に固定設問を追加
+                    // 先頭に固定設問を追加（ジャンル番号は問題と同じ順の配列で別に保存する）
                     const FINAL_QUESTION_LIST = [
                         "名前またはニックネーム（〇〇王の〇〇に入る名前）",
-                        ...finalQuestions
+                        ...finalQuestions.map(q => q.text)
                     ];
+                    const FINAL_QUESTION_GENRES = [0, ...finalQuestions.map(q => q.genre)];
+
+                    // 最低回答数は、実際に回答できる問題数を超えないようにする
+                    // （ジャンル9は当日聞くので、事前に答えられる問題には数えない）
+                    const answerableCount = finalQuestions.filter(q => q.genre !== 9).length;
+                    const savedMinAnswers = Math.max(1, Math.min(minAnswers, answerableCount));
+                    if (savedMinAnswers !== minAnswers) {
+                        alert(`事前に回答できる問題が${answerableCount}問のため、最低回答数を${savedMinAnswers}問に調整しました。`);
+                    }
 
                     // Firestoreのプロジェクトデータを更新
                     const projectRef = doc(db, "projects", projectId);
                     await updateDoc(projectRef, {
                         questions: FINAL_QUESTION_LIST,
-                        min_answers: minAnswers
+                        question_genres: FINAL_QUESTION_GENRES,
+                        min_answers: savedMinAnswers
                     });
 
                     // 成功モーダルの表示

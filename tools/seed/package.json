@@ -1,0 +1,12 @@
+{
+  "name": "quiz-king-seed",
+  "private": true,
+  "type": "module",
+  "description": "開発用Firestoreにテストデータを投入するための道具(本番では使わない)",
+  "scripts": {
+    "seed": "node seed_master_questions.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}

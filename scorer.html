@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>採点・リモコン - みんなで〇〇王！</title>
+    <!-- 検索結果に出さないページ（プロジェクト固有・操作用の画面） -->
+    <meta name="robots" content="noindex, nofollow">
     <!-- ▼▼ ここから追加 ▼▼ -->
     <link rel="icon" href="favicon.ico" sizes="any">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -19,6 +21,7 @@
 
     <!-- 画面上部固定：現在のステータス表示 -->
     <div id="status-bar" class="sticky top-[60px] z-40 bg-gray-800 text-white p-3 text-center shadow-md hidden">
+        <button id="btn-abort-game" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-red-300 border border-red-300 rounded px-2 py-1 hover:bg-gray-700">中断</button>
         <span class="text-xs text-gray-400 block mb-1">現在のゲーム画面</span>
         <div id="status-text" class="font-bold text-lg tracking-wide text-yellow-400">読み込み中...</div>
     </div>
@@ -146,7 +149,7 @@
     </div>
 
     <script type="module">
-        import { db, initCommonUI, showLoading, hideLoading } from './common.js';
+        import { db, initCommonUI, showLoading, hideLoading, resolveCorrectAnswer, fillStarName, escapeHtml, resetGame } from './common.js';
         import { doc, updateDoc, collection, onSnapshot, increment, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const urlParams = new URLSearchParams(window.location.search);
@@ -160,6 +163,7 @@
         let currentQuestionIndex = 0;
         let playQuestions = [];
         let allProjectQuestions = [];
+        let allQuestionGenres = [];
         let targetAnswers = {};
         let targetName = "";
         let gameSettings = {};
@@ -184,6 +188,7 @@
 
                 playQuestions = state.play_questions || [];
                 allProjectQuestions = data.questions || [];
+                allQuestionGenres = data.question_genres || [];
                 targetAnswers = data.target_answers || {};
                 targetName = state.selected_target || "〇〇";
                 gameSettings = state.game_settings || { point_base: 10, point_step: 1, max_questions: 5 };
@@ -241,6 +246,8 @@
             } else {
                 document.getElementById('status-bar').classList.remove('hidden');
             }
+            // 中断ボタンは、ゲーム進行中(待機・最終結果以外)だけ表示
+            document.getElementById('btn-abort-game').classList.toggle('hidden', ['waiting', 'result'].includes(currentPhase));
 
             if (currentPhase === 'title') {
                 statusText.textContent = "タイトル画面";
@@ -256,16 +263,16 @@
             else if (currentPhase === 'answer') {
                 statusText.textContent = `第${currentQuestionIndex + 1}問: 回答受付中`;
                 const qText = playQuestions[currentQuestionIndex] || "";
-                document.getElementById('answer-q-text').textContent = qText;
+                document.getElementById('answer-q-text').textContent = fillStarName(qText, targetName);
                 document.getElementById('scoring-fixed-btn-area').classList.add('hidden');
 
                 // 王の正解を取得して表示
-                let correctAnswer = "（本人に聞いてみましょう！）";
                 const origIdx = allProjectQuestions.indexOf(qText);
-                if (origIdx !== -1 && targetAnswers[targetName] && targetAnswers[targetName][origIdx] !== undefined) {
-                    correctAnswer = targetAnswers[targetName][origIdx];
-                    if (correctAnswer.trim() === "") correctAnswer = "（未回答）";
-                }
+                const correctAnswer = resolveCorrectAnswer({
+                    answers: targetAnswers[targetName],
+                    index: origIdx,
+                    questionGenres: allQuestionGenres
+                });
                 document.getElementById('answer-correct-preview').textContent = correctAnswer;
 
                 updateAnswerCount();
@@ -336,14 +343,14 @@
             const container = document.getElementById('scoring-list');
             
             const qText = playQuestions[currentQuestionIndex] || "";
-            document.getElementById('scoring-q-text').textContent = qText;
+            document.getElementById('scoring-q-text').textContent = fillStarName(qText, targetName);
 
-            let correctAnswer = "（本人に聞いてみましょう！）";
             const origIdx = allProjectQuestions.indexOf(qText);
-            if (origIdx !== -1 && targetAnswers[targetName] && targetAnswers[targetName][origIdx] !== undefined) {
-                correctAnswer = targetAnswers[targetName][origIdx];
-                if (correctAnswer.trim() === "") correctAnswer = "（未回答）";
-            }
+            const correctAnswer = resolveCorrectAnswer({
+                answers: targetAnswers[targetName],
+                index: origIdx,
+                questionGenres: allQuestionGenres
+            });
             document.getElementById('scoring-correct').textContent = correctAnswer;
 
             // クリーンアップ（削除されたプレイヤーをUIから消す）
@@ -378,11 +385,11 @@
                     card.className = "answer-card flex flex-col h-full bg-white rounded-xl p-4 shadow-sm border-t-4 border-red-500";
                     card.innerHTML = `
                         <div class="flex justify-between items-center mb-3 border-b border-gray-100 pb-2">
-                            <div class="font-bold text-gray-700 text-lg truncate w-full player-name-text">${pName}</div>
+                            <div class="font-bold text-gray-700 text-lg truncate w-full player-name-text">${escapeHtml(pName)}</div>
                             <div class="text-xs font-bold text-gray-500 bg-gray-100 px-2 py-1 rounded player-total-score ml-2 whitespace-nowrap">累計: ${pScore}pt</div>
                         </div>
                         <div class="flex-grow flex items-center justify-center p-2 text-center mb-4">
-                            <span class="text-2xl ${ansClass} break-all player-answer-text">${pAnswer}</span>
+                            <span class="text-2xl ${ansClass} break-all player-answer-text">${escapeHtml(pAnswer)}</span>
                         </div>
                         
                         <div class="flex flex-col gap-2 bg-red-50 p-3 rounded-lg border border-red-100 w-full mt-auto">
@@ -394,7 +401,7 @@
                                 <span class="text-xs font-bold text-gray-600">今回の<br>得点</span>
                                 <div class="flex items-center gap-1">
                                     <button class="btn-minus bg-white border border-gray-300 text-gray-700 font-bold w-10 h-10 sm:w-12 sm:h-12 rounded shadow-sm hover:bg-gray-100 flex items-center justify-center text-xl sm:text-2xl">-</button>
-                                    <input type="text" class="score-input w-16 h-10 sm:w-20 sm:h-12 border border-gray-300 rounded text-center font-bold text-lg sm:text-xl focus:outline-none focus:border-red-500" data-id="${playerId}" value="${currentVal}">
+                                    <input type="text" class="score-input w-16 h-10 sm:w-20 sm:h-12 border border-gray-300 rounded text-center font-bold text-lg sm:text-xl focus:outline-none focus:border-red-500" data-id="${playerId}" value="${escapeHtml(currentVal)}">
                                     <button class="btn-plus bg-white border border-gray-300 text-gray-700 font-bold w-10 h-10 sm:w-12 sm:h-12 rounded shadow-sm hover:bg-gray-100 flex items-center justify-center text-xl sm:text-2xl">+</button>
                                 </div>
                             </div>
@@ -482,7 +489,7 @@
                 div.innerHTML = `
                     <div class="flex items-center gap-3">
                         <span class="font-bold text-gray-400 w-6 text-right">${idx + 1}位</span>
-                        <span class="font-bold text-gray-800">${p.name}</span>
+                        <span class="font-bold text-gray-800">${escapeHtml(p.name)}</span>
                     </div>
                     <span class="font-black text-red-500">${p.score} <span class="text-xs font-normal text-gray-500">pt</span></span>
                 `;
@@ -508,6 +515,23 @@
         }
 
         // 各ボタンのアクション
+        // ゲーム中断（途中でやめたいとき）
+        document.getElementById('btn-abort-game').addEventListener('click', async () => {
+            if (!confirm("ゲームを中断しますか？\n\n・ここまでの得点と回答は、すべて削除されます\n・参加者の画面は最初に戻ります\n・問題データは残ります（設定画面から、もう一度始められます）")) {
+                return;
+            }
+            showLoading("ゲームを中断しています...");
+            try {
+                await resetGame(projectId, "aborted");
+                hideLoading();
+                alert("ゲームを中断しました。");
+            } catch (e) {
+                console.error(e);
+                alert("中断に失敗しました。通信状況を確認して、もう一度お試しください。");
+                hideLoading();
+            }
+        });
+
         document.getElementById('btn-next-rules').addEventListener('click', () => advancePhase('rules'));
         
         document.getElementById('btn-next-answer').addEventListener('click', () => advancePhase('answer', 0));
